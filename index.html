@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>pou.store.tx — Catálogo (com Admin)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f0710; --panel:#1b0722; --accent:#8a2be2; --accent-2:#b877ff; --muted:#c9b9e8; --danger:#ff4d4f;
+  }
+  *{box-sizing:border-box;font-family:Inter,Arial,Helvetica,sans-serif}
+  body{margin:0;background:linear-gradient(180deg,#07030a 0%, #150017 100%);color:#fff;-webkit-font-smoothing:antialiased}
+  header{display:flex;justify-content:space-between;align-items:center;padding:18px 28px;border-bottom:1px solid rgba(255,255,255,0.03);background:linear-gradient(90deg, rgba(138,43,226,0.12), rgba(106,13,173,0.06))}
+  header h1{margin:0;font-size:20px}
+  .actions{display:flex;gap:8px;align-items:center}
+  .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#fff;padding:8px 12px;border-radius:8px;cursor:pointer}
+  .btn-primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:#08020a;font-weight:700}
+  main{max-width:1200px;margin:24px auto;padding:0 20px}
+  .hero{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .hero-left h2{margin:0;color:var(--accent-2)}
+  .searchbar{display:flex;gap:8px;align-items:center;margin:12px 0}
+  .searchbar input[type="text"],.searchbar input[type="number"]{background:var(--panel);border:1px solid rgba(255,255,255,0.04);color:#fff;padding:10px;border-radius:8px}
+  .categories{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .chip{background:rgba(255,255,255,0.02);padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);cursor:pointer}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(138,43,226,0.06);padding:12px;border-radius:12px;display:flex;flex-direction:column;min-height:300px;position:relative}
+  .card img{width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.03)}
+  .card h3{margin:0 0 6px;color:var(--accent-2)}
+  .card p{margin:0 0 8px;color:var(--muted)}
+  .price{font-weight:800;margin-bottom:10px}
+  .card .actions{margin-top:auto;display:flex;gap:8px}
+  .sold{position:absolute;top:12px;left:12px;background:rgba(255,0,0,0.12);color:var(--danger);padding:6px 8px;border-radius:8px;font-weight:700;border:1px solid rgba(255,0,0,0.06)}
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.65);z-index:150}
+  .modal.show{display:flex}
+  .box{background:#0f0714;padding:18px;border-radius:12px;width:92%;max-width:760px;border:1px solid rgba(138,43,226,0.08)}
+  .close{float:right;background:transparent;border:1px solid rgba(255,255,255,0.04);color:#fff;padding:6px;border-radius:8px;cursor:pointer}
+  #adminBtn{position:fixed;right:18px;bottom:18px;background:var(--accent);color:#08020a;padding:12px;border-radius:999px;border:none;z-index:200;box-shadow:0 10px 30px rgba(138,43,226,0.15);cursor:pointer}
+  label{display:block;margin:8px 0 4px;color:var(--muted);font-size:13px}
+  input[type="text"], input[type="number"], select, textarea{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:#120016;color:#fff}
+  .row{display:flex;gap:8px}
+  .col{flex:1}
+  .small{font-size:13px;color:var(--muted)}
+  footer{text-align:center;padding:18px;color:rgba(255,255,255,0.6);margin-top:22px}
+  .toast{position:fixed;right:18px;bottom:90px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#08020a;padding:10px 14px;border-radius:10px;display:none;z-index:250}
+  @media(max-width:720px){ .hero{flex-direction:column;align-items:flex-start} .row{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>pou.store.tx <span style="color:var(--accent-2);font-weight:700">• catálogo</span></h1>
+  <div class="actions">
+    <button class="btn" id="btnLogin">Login</button>
+    <button class="btn" id="btnCart">Carrinho (0)</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-left">
+      <h2>Catálogo profissional — pou.store.tx</h2>
+      <p class="small">Compre via PIX. Entrega em até 1 dia. Reembolso conforme política.</p>
+    </div>
+    <div class="hero-actions">
+      <button class="btn btn-primary" id="whatsBtn">WhatsApp</button>
+    </div>
+  </section>
+
+  <div class="searchbar">
+    <input id="searchInput" type="text" placeholder="Buscar produto..." />
+    <input id="minPrice" type="number" placeholder="Preço mínimo" />
+    <input id="maxPrice" type="number" placeholder="Preço máximo" />
+    <button class="btn" onclick="applyFilter()">Filtrar</button>
+    <button class="btn" onclick="resetFilter()">Resetar</button>
+  </div>
+
+  <div class="categories">
+    <div class="chip" onclick="filterCategory('Todos')">Todos</div>
+    <div class="chip" onclick="filterCategory('Los')">Los</div>
+    <div class="chip" onclick="filterCategory('Quesadilha')">Quesadilha</div>
+    <div class="chip" onclick="filterCategory('Mineteira')">Mineteira</div>
+  </div>
+
+  <div class="grid" id="productGrid"></div>
+
+  <section style="margin-top:18px">
+    <h3 style="color:var(--accent-2)">Depoimentos</h3>
+    <div id="testimonials" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px"></div>
+  </section>
+</main>
+
+<!-- Cart Modal -->
+<div id="cartModal" class="modal"><div class="box">
+  <button class="close" onclick="closeCart()">Fechar</button>
+  <h3>Carrinho</h3>
+  <ul id="cartList" style="list-style:none;padding-left:0"></ul>
+  <p>Total: R$ <strong id="cartTotal">0.00</strong></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn" onclick="closeCart()">Continuar</button>
+    <button class="btn btn-primary" onclick="openPayment()">Pagar com PIX</button>
+  </div>
+</div></div>
+
+<!-- Detail Modal -->
+<div id="detailModal" class="modal"><div class="box">
+  <button class="close" onclick="closeDetail()">Fechar</button>
+  <div id="detailContent"></div>
+</div></div>
+
+<!-- Payment Modal -->
+<div id="paymentModal" class="modal"><div class="box">
+  <button class="close" onclick="closePayment()">Fechar</button>
+  <h3>Pagamento via PIX</h3>
+  <div id="pixContainer" style="display:flex;flex-direction:column;align-items:center;gap:8px"></div>
+  <p class="small">Chave PIX: <strong id="pixKey">576.480.718.27</strong></p>
+  <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+    <button class="btn" onclick="copyPix()">Copiar chave PIX</button>
+    <button class="btn btn-primary" onclick="askForProof()">Já paguei (Enviar comprovante)</button>
+  </div>
+</div></div>
+
+<!-- Admin login/modal -->
+<button id="adminBtn" title="Admin (login)">ADMIN</button>
+
+<div id="adminModal" class="modal"><div class="box">
+  <button class="close" onclick="closeAdmin()">Fechar</button>
+  <div id="adminBody">
+    <!-- login form will be injected -->
+  </div>
+</div></div>
+
+<!-- toast -->
+<div id="toast" class="toast"></div>
+
+<footer>pou.store.tx — demonstrativo • Pagamentos via PIX</footer>
+
+<!-- QR lib -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+/* =========================
+   Inicial: dados e storage
+   ========================= */
+const ADMIN_PASSWORD = "pou123"; // senha que você pediu
+const STORAGE = { PRODUCTS:'pou_products_v1', STOCK:'pou_stock_v1', CART:'pou_cart_v1' };
+
+const defaultProducts = [
+  { id:1, nome:"La Grande Combinasion", preco:10.0, rendimento:"50m", img:"1000023342.jpg", categoria:"Los" },
+  { id:2, nome:"Los Combinasionas (176M/s)", preco:25.0, rendimento:"176m", img:"1000023313.jpg", categoria:"Los" },
+  { id:3, nome:"Quesadilha Crocodila (18M/s)", preco:7.0, rendimento:"18m", img:"1000023311.jpg", categoria:"Quesadilha" },
+  { id:4, nome:"Galaxy Pot Hotspot", preco:6.0, rendimento:"17.5m", img:"1000023308.jpg", categoria:"Todos" },
+  { id:5, nome:"Quesadilha Crocodila (24.7M/s)", preco:9.0, rendimento:"24.7m", img:"1000023310.jpg", categoria:"Quesadilha" },
+  { id:6, nome:"Los Puggies 30m", preco:20.0, rendimento:"30m", img:"1000023345.jpg", categoria:"Los" },
+  { id:7, nome:"Los Mobilis 154m", preco:60.0, rendimento:"154m", img:"1000023306.jpg", categoria:"Los" },
+  { id:8, nome:"Los Mobilis 198m", preco:30.0, rendimento:"198m", img:"1000023347.jpg", categoria:"Los" },
+  { id:9, nome:"Los Burritos 114.7m", preco:25.0, rendimento:"114.7m", img:"1000023346.jpg", categoria:"Los" },
+  { id:10, nome:"Los Combinasionas 18.7m", preco:10.0, rendimento:"18.7m", img:"1000023340.jpg", categoria:"Los" },
+  { id:11, nome:"Mineteira Bicicleteira 416m", preco:120.0, rendimento:"416m", img:"1000022799.jpg", categoria:"Mineteira" },
+  { id:12, nome:"Mariachi Corazoni 18.7m", preco:9.99, rendimento:"18.7m", img:"1000023307.jpg", categoria:"Los" }
+];
+
+// load or init products
+let products = JSON.parse(localStorage.getItem(STORAGE.PRODUCTS) || "null");
+if(!products){ products = defaultProducts.slice(); localStorage.setItem(STORAGE.PRODUCTS, JSON.stringify(products)); }
+
+// load stock map
+let stock = JSON.parse(localStorage.getItem(STORAGE.STOCK) || "null");
+if(!stock){ stock = {}; products.forEach(p => stock[p.id] = true); localStorage.setItem(STORAGE.STOCK, JSON.stringify(stock)); }
+
+// cart
+let cart = JSON.parse(localStorage.getItem(STORAGE.CART) || "[]");
+
+/* =========================
+   Helpers
+   ========================= */
+function toast(msg, ms=3000){ const t = document.getElementById('toast'); t.textContent = msg; t.style.display='block'; setTimeout(()=>t.style.display='none', ms); }
+function formatBRL(v){ return Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}); }
+function saveProducts(){ localStorage.setItem(STORAGE.PRODUCTS, JSON.stringify(products)); }
+function saveStock(){ localStorage.setItem(STORAGE.STOCK, JSON.stringify(stock)); }
+function saveCart(){ localStorage.setItem(STORAGE.CART, JSON.stringify(cart)); }
+
+/* =========================
+   Render produtos
+   ========================= */
+function renderProducts(list = products){
+  const grid = document.getElementById('productGrid'); grid.innerHTML = '';
+  list.forEach(p=>{
+    const avail = !!stock[p.id];
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `
+      ${!avail ? '<div class="sold">ESGOTADO</div>' : ''}
+      <img src="${p.img}" alt="${p.nome}" onerror="this.src='https://via.placeholder.com/600x380?text=Imagem+não+encontrada'">
+      <h3>${p.nome}</h3>
+      <p class="small">Quanto ele dá: ${p.rendimento}</p>
+      <div class="price">R$ ${formatBRL(p.preco)}</div>
+      <div class="actions">
+        <button class="btn" onclick="openDetail(${p.id})" ${avail ? '' : 'disabled'}>Ver / Comprar</button>
+        <button class="btn btn-primary" onclick="addToCart(${p.id})" ${avail ? '' : 'disabled'}>Adicionar</button>
+      </div>
+    `;
+    grid.appendChild(el);
+  });
+  updateCartUI();
+}
+
+/* =========================
+   Detalhe e carrinho
+   ========================= */
+function openDetail(id){
+  const p = products.find(x=>x.id===id);
+  const avail = !!stock[id];
+  const box = document.getElementById('detailContent');
+  box.innerHTML = `
+    <img src="${p.img}" alt="${p.nome}" style="width:100%;height:220px;object-fit:cover;border-radius:8px" onerror="this.src='https://via.placeholder.com/600x380?text=Imagem+não+encontrada'">
+    <h3>${p.nome}</h3>
+    <p class="small"><strong>Quanto ele dá:</strong> ${p.rendimento}</p>
+    <p class="small"><strong>Preço:</strong> R$ ${formatBRL(p.preco)}</p>
+    <p class="small">Descrição: Compre via PIX e envie comprovante no WhatsApp para confirmação.</p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="addToCart(${id})" ${avail ? '' : 'disabled'}>Adicionar ao carrinho</button>
+      <button class="btn btn-primary" onclick="directPay(${id})" ${avail ? '' : 'disabled'}>Comprar agora (PIX)</button>
+    </div>
+  `;
+  document.getElementById('detailModal').classList.add('show');
+}
+function closeDetail(){ document.getElementById('detailModal').classList.remove('show'); }
+
+function addToCart(id){
+  if(!stock[id]){ toast('Produto esgotado'); return; }
+  const p = products.find(x=>x.id===id);
+  if(cart.find(i=>i.id===id)){ toast('Item já no carrinho (limite 1)'); return; }
+  cart.push({ id:p.id, nome:p.nome, price:p.preco, qty:1 });
+  saveCart(); updateCartUI(); toast('Adicionado ao carrinho');
+}
+
+function updateCartUI(){
+  const list = document.getElementById('cartList'); list.innerHTML = '';
+  let total = 0;
+  cart.forEach((c,i)=>{ total += c.price * c.qty; const li = document.createElement('li'); li.style.marginBottom='8px'; li.innerHTML = `${c.nome} — R$ ${formatBRL(c.price)} <button class="btn" onclick="removeCart(${i})">Remover</button>`; list.appendChild(li); });
+  document.getElementById('cartTotal').textContent = formatBRL(total);
+  document.getElementById('btnCart').textContent = `Carrinho (${cart.length})`;
+}
+function removeCart(i){ cart.splice(i,1); saveCart(); updateCartUI(); }
+
+/* =========================
+   Payment / PIX
+   ========================= */
+function openPayment(){
+  if(cart.length === 0){ toast('Carrinho vazio'); return; }
+  const pixKey = '576.480.718.27';
+  document.getElementById('pixKey').textContent = pixKey;
+  const container = document.getElementById('pixContainer'); container.innerHTML = '<div id="qrcode"></div>';
+  // For simplicity we generate a QR with only key text (many banks accept)
+  new QRCode('qrcode', { text: pixKey, width:180, height:180 });
+  document.getElementById('paymentModal').classList.add('show');
+}
+function closePayment(){ document.getElementById('paymentModal').classList.remove('show'); }
+function copyPix(){ navigator.clipboard.writeText('576.480.718.27').then(()=>toast('Chave PIX copiada'),()=>alert('Erro ao copiar')) }
+
+// ask for proof: require user to paste a comprovante string and then open WhatsApp with message
+function askForProof(){
+  const comprov = prompt('Cole aqui o código do comprovante ou descreva o pagamento:');
+  if(!comprov) return alert('É necessário enviar o comprovante para confirmar.');
+  // Send user to WhatsApp to notify admin automatically (client will send)
+  const phone = '5511960261470'; // sua forma: 55 + DDD + numero
+  const text = `Comprovante enviado. Pedido: ${cart.map(i=>i.nome).join(', ')}. Comprovante: ${comprov}`;
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
+  // Optionally mark as sold locally after this action (simulação)
+  cart.forEach(it => stock[it.id] = false);
+  saveStock();
+  cart = []; saveCart(); updateCartUI(); renderProducts();
+  closePayment();
+  toast('Pagamento registrado — envie comprovante no WhatsApp.');
+}
+
+function finalizePurchase(){ /* legacy: not used, kept for compatibility */ askForProof(); }
+
+/* =========================
+   Filters and search
+   ========================= */
+function applyFilter(){
+  const term = (document.getElementById('searchInput').value || '').toLowerCase();
+  const min = parseFloat(document.getElementById('minPrice').value) || 0;
+  const max = parseFloat(document.getElementById('maxPrice').value) || Infinity;
+  renderProducts(products.filter(p => p.nome.toLowerCase().includes(term) && p.preco >= min && p.preco <= max));
+}
+function resetFilter(){ document.getElementById('searchInput').value=''; document.getElementById('minPrice').value=''; document.getElementById('maxPrice').value=''; renderProducts(); }
+function filterCategory(cat){ if(cat==='Todos') renderProducts(); else renderProducts(products.filter(p=>p.categoria === cat)); }
+
+/* =========================
+   Admin panel (inline)
+   ========================= */
+const adminBtn = document.getElementById('adminBtn');
+const adminModal = document.getElementById('adminModal');
+const adminBody = document.getElementById('adminBody');
+let adminLogged = false;
+
+adminBtn.addEventListener('click', ()=> {
+  if(!adminLogged) showAdminLogin();
+  else showAdminPanel();
+});
+
+// show login
+function showAdminLogin(){
+  adminBody.innerHTML = `
+    <h3>Admin — Login</h3>
+    <label>Senha</label>
+    <input id="adminPass" type="password" />
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="closeAdmin()">Cancelar</button>
+      <button class="btn btn-primary" onclick="doAdminLogin()">Entrar</button>
+    </div>
+  `;
+  adminModal.classList.add('show');
+  document.getElementById('adminPass').focus();
+}
+
+function doAdminLogin(){
+  const v = document.getElementById('adminPass').value;
+  if(v === ADMIN_PASSWORD){ adminLogged = true; toast('Admin logado'); showAdminPanel(); } else { alert('Senha incorreta'); }
+}
+
+function closeAdmin(){ adminModal.classList.remove('show'); }
+
+// show admin panel
+function showAdminPanel(){
+  // build product rows and editor
+  adminBody.innerHTML = `<h3>Painel Admin</h3>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:280px">
+        <h4>Produtos</h4>
+        <div id="adminProductList" style="max-height:320px;overflow:auto;padding-right:8px"></div>
+        <button class="btn" style="margin-top:8px" onclick="showAddProduct()">+ Adicionar produto</button>
+      </div>
+      <div style="flex:1;min-width:320px">
+        <h4>Editor</h4>
+        <div id="adminEditor">Selecione um produto para editar ou clique em \"Adicionar produto\".</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="logoutAdmin()">Sair</button>
+      <button class="btn" onclick="closeAdmin()">Fechar</button>
+    </div>
+  `;
+  renderAdminList();
+}
+
+function renderAdminList(){
+  const box = document.getElementById('adminProductList'); box.innerHTML = '';
+  products.forEach(p=>{
+    const div = document.createElement('div');
+    div.style.display='flex'; div.style.justifyContent='space-between'; div.style.alignItems='center'; div.style.padding='6px 0'; div.style.borderBottom='1px dashed rgba(255,255,255,0.03)';
+    div.innerHTML = `<div><strong>${p.nome}</strong><div class="small">R$ ${formatBRL(p.preco)} • ${p.categoria}</div></div>
+      <div style="display:flex;gap:6px">
+        <button class="btn" onclick="editProduct(${p.id})">Editar</button>
+        <button class="btn" onclick="deleteProduct(${p.id})">Excluir</button>
+      </div>`;
+    box.appendChild(div);
+  });
+}
+
+function editProduct(id){
+  const p = products.find(x=>x.id===id);
+  const editor = document.getElementById('adminEditor');
+  editor.innerHTML = `
+    <label>Nome</label><input id="editNome" type="text" value="${escapeHtml(p.nome)}">
+    <div class="row"><div class="col"><label>Preço</label><input id="editPreco" type="number" value="${p.preco}" step="0.01"></div><div class="col"><label>Rendimento</label><input id="editRend" type="text" value="${escapeHtml(p.rendimento)}"></div></div>
+    <label>Categoria</label><input id="editCat" type="text" value="${escapeHtml(p.categoria)}">
+    <label>Imagem (URL ou nome do arquivo)</label><input id="editImg" type="text" value="${escapeHtml(p.img)}">
+    <label>Disponível</label>
+    <select id="editStock"><option value="true">Sim</option><option value="false">Não</option></select>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="renderAdminList()">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveEdit(${p.id})">Salvar</button>
+    </div>
+  `;
+  document.getElementById('editStock').value = stock[p.id] ? 'true' : 'false';
+}
+
+function saveEdit(id){
+  const p = products.find(x=>x.id===id);
+  p.nome = document.getElementById('editNome').value.trim() || p.nome;
+  p.preco = parseFloat(document.getElementById('editPreco').value) || p.preco;
+  p.rendimento = document.getElementById('editRend').value.trim() || p.rendimento;
+  p.categoria = document.getElementById('editCat').value.trim() || p.categoria;
+  p.img = document.getElementById('editImg').value.trim() || p.img;
+  stock[id] = document.getElementById('editStock').value === 'true';
+  saveProducts(); saveStock();
+  renderAdminList(); renderProducts(); toast('Produto atualizado');
+}
+
+function deleteProduct(id){
+  if(!confirm('Excluir produto?')) return;
+  products = products.filter(p=>p.id !== id);
+  delete stock[id];
+  saveProducts(); saveStock();
+  renderAdminList(); renderProducts(); toast('Produto excluído');
+}
+
+function showAddProduct(){
+  const editor = document.getElementById('adminEditor');
+  editor.innerHTML = `
+    <label>Nome</label><input id="newNome" type="text">
+    <div class="row"><div class="col"><label>Preço</label><input id="newPreco" type="number" step="0.01"></div><div class="col"><label>Rendimento</label><input id="newRend" type="text"></div></div>
+    <label>Categoria</label><input id="newCat" type="text">
+    <label>Imagem (URL ou nome do arquivo)</label><input id="newImg" type="text" placeholder="ex: 1000023342.jpg ou https://...">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+      <button class="btn" onclick="renderAdminList()">Cancelar</button>
+      <button class="btn btn-primary" onclick="addProduct()">Adicionar</button>
+    </div>
+  `;
+}
+
+function addProduct(){
+  const nome = document.getElementById('newNome').value.trim();
+  const preco = parseFloat(document.getElementById('newPreco').value) || 0;
+  const rendimento = document.getElementById('newRend').value.trim() || '';
+  const categoria = document.getElementById('newCat').value.trim() || 'Outros';
+  const img = document.getElementById('newImg').value.trim() || 'https://via.placeholder.com/600x380?text=Sem+imagem';
+  if(!nome){ alert('Preencha nome'); return; }
+  const id = Date.now();
+  products.push({ id, nome, preco, rendimento, categoria, img });
+  stock[id] = true;
+  saveProducts(); saveStock();
+  renderAdminList(); renderProducts(); toast('Produto adicionado');
+}
+
+/* =========================
+   Admin utilities
+   ========================= */
+function logoutAdmin(){ adminLogged = false; adminModal.classList.remove('show'); toast('Admin deslogado'); }
+
+/* =========================
+   Small helpers
+   ========================= */
+function escapeHtml(str){ return (str||'').replaceAll('"','&quot;').replaceAll("'",'&#39;'); }
+
+/* =========================
+   Testimonials render
+   ========================= */
+function renderTestimonials(){
+  const box = document.getElementById('testimonials');
+  const sample = [
+    {name:'Marcos A.', tag:'Compra verificada', stars:5, text:'Produto chegou rápido e sem problemas.'},
+    {name:'Aline M.', tag:'Compra verificada', stars:5, text:'Atendimento excelente e entrega rápida.'},
+    {name:'Roberto T.', tag:'Compra verificada', stars:5, text:'Pagamento via PIX tranquilo — recomendo.'}
+  ];
+  sample.forEach(r=>{
+    const div = document.createElement('div');
+    div.className = 'review';
+    div.style.background='#fff'; div.style.color='#000'; div.style.padding='12px'; div.style.borderRadius='8px';
+    div.innerHTML = `<strong>${r.name}</strong><div class="small">${r.tag} • ${'★'.repeat(r.stars)}</div><p style="margin-top:6px;color:#222">${r.text}</p>`;
+    box.appendChild(div);
+  });
+}
+
+/* =========================
+   Init
+   ========================= */
+document.getElementById('btnCart').addEventListener('click', ()=>document.getElementById('cartModal').classList.add('show'));
+document.getElementById('btnLogin').addEventListener('click', ()=>alert('Login temporário; admin para editar.'));
+document.getElementById('whatsBtn').addEventListener('click', ()=>window.open('https://wa.me/5511960261470','_blank'));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click', (e)=>{ if(e.target===m) m.classList.remove('show'); }));
+
+// initial render
+renderProducts();
+renderTestimonials();
+updateCartUI();
+
+/* =========================
+   Make sure price field exists for each default product (migrate if necessary)
+   ========================= */
+products.forEach(p=>{ if(p.preco === undefined){ p.preco = p.precoVenda || 0 } });
+saveProducts();
+saveStock();
+
+</script>
+</body>
+</html>
